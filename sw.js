@@ -18,7 +18,7 @@ self.addEventListener('fetch',event=>{
   const req=event.request
   if (req.mode !== 'navigate' || req.method !== 'GET' || req.url !== home) return
   const saved=caches.open(bucket).then(cache=>cache.match(home)).catch(()=>undefined)
-  const update=fetch(req).then(response=>{
+  const update=fetch(req,{cache:'no-cache'}).then(response=>{
     const copy=response.ok && !response.redirected ? response.clone() : null
     return {response,copy}
   })
