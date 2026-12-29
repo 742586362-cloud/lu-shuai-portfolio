@@ -1,0 +1,31 @@
+import{T as X,P as G,M as w,a as Y,V as k,W as Z,L as $,S as ee,b as te,B as oe}from"./meshopt_decoder.module-trQ3pQXI.js";import{G as re}from"./GLTFLoader-CF5Ro-Qp.js";import{c as ae,f as se}from"./A20Studio-BLiDVdGY.js";import{modelFiles as B,readModel as ie}from"./model-assets-lX6S_Q8O.js";function I(o,i,f,d,r){const u=new k(...r);o.position.setFromSphericalCoords(d,w.degToRad(90-f),w.degToRad(90-i)).add(u),o.lookAt(u),o.updateMatrixWorld()}function ne(o,i,f){const d=new X,r={value:null},u={value:0},p={shotMatrix:{value:new Y},shotMap:{value:null},frontView:{value:!1},shotWeight:{value:0}};let s=!1,S=0;const h=o.filter(({view:e})=>e.texture).map(({view:e})=>{const n=new G(w.radToDeg(2*Math.atan(337/e.focal)),1.7804154302670623,1,7);e.projectionCrop&&n.setViewOffset(1200,674,...e.projectionCrop),I(n,e.yaw,e.pitch,e.distance,e.focus);const t={matrix:n.projectionMatrix.clone().multiply(n.matrixWorldInverse),requests:{}};return t.release=()=>{for(const a of["texture","linerTexture"])t[a]?.dispose(),delete t[a],delete t.requests[a]},t.load=a=>{if(s||!e[a])return;if(t.requests[a])return t.requests[a];const l=d.loadAsync(e[a]).then(m=>{if(s||t.requests[a]!==l)return m.dispose();t[a]=m,i()}).catch(m=>console.warn("A20 参考纹理无法加载，保留实时材质",m));return t.requests[a]=l,l},t});function g(e){const n=new Set;e.traverse(c=>{c.isMesh&&n.add(c.material)});for(const c of n){const t=c.onBeforeCompile,a=c.customProgramCacheKey();c.customProgramCacheKey=()=>a+"-a20-projection",c.onBeforeCompile=function(l,m){t.call(this,l,m),Object.assign(l.uniforms,p),c.userData.cmfPart&&(l.uniforms.shotMap=r,l.uniforms.shotWeight=u),l.vertexShader=`
+          uniform mat4 shotMatrix;
+          varying vec4 vShot;
+        `+l.vertexShader.replace("#include <project_vertex>",`
+          #include <project_vertex>
+          vShot = shotMatrix * modelMatrix * vec4(transformed,1.);
+        `),l.fragmentShader=`
+          uniform sampler2D shotMap;
+          uniform bool frontView;
+          uniform float shotWeight;
+          varying vec4 vShot;
+        `+l.fragmentShader.replace("#include <colorspace_fragment>",`
+          #include <colorspace_fragment>
+          if (shotWeight > 0.) {
+            vec3 samplePoint = .5 + .5 * vShot.xyz / vShot.w;
+            vec2 uv = samplePoint.xy;
+            vec2 edge = min(uv,1.-uv);
+            float mask = smoothstep(.0,.115,edge.x) * smoothstep(.0,frontView ? .075 : .185,edge.y);
+            // The front reference has a slightly different lens from the
+            // export. Register the raised grip and keys inside the tracks.
+            if (frontView) {
+              float lateral = 1.-smoothstep(.085,.205,abs(uv.x-.53));
+              float vertical = smoothstep(.19,.61,uv.y)*(1.-smoothstep(.61,.94,uv.y));
+              uv.y += .0125 * lateral * vertical;
+              // Register the wider 455 print to the calibrated film gate.
+              uv = (uv * vec2(1190.7,650.7) + vec2(5.5,20.)) / vec2(1200.,674.);
+            }
+            vec3 finish = texture2D(shotMap,uv).rgb;
+            gl_FragColor.rgb = mix(gl_FragColor.rgb,finish,mask*shotWeight);
+          }
+        `)}}}return{first:f?null:h[0].load("texture"),attach:g,update(e,n,c){const t=h[e];return t?.load("texture"),c&&t?.load("linerTexture"),!f&&!navigator.connection?.saveData&&h[e+1]?.load("texture"),f&&e!==S&&(h[S]?.release(),S=e),t?.texture?(p.shotMap.value=t.texture,r.value=c?t.linerTexture??null:t.texture,u.value=r.value?n:0,p.shotMatrix.value.copy(t.matrix),p.frontView.value=e===0,p.shotWeight.value=n,!0):(p.shotMap.value=r.value=null,p.shotWeight.value=0,u.value=0,!1)},dispose(){s=!0;for(const e of h)e.release()}}}function E(o){const i=new Set,f=new Set,d=new Set;o?.traverse(r=>{if(r.geometry&&i.add(r.geometry),r.material)for(const u of[r.material].flat())f.add(u)});for(const r of f){for(const u of Object.values(r))u?.isTexture&&d.add(u);r.dispose()}for(const r of i)r.dispose();for(const r of d)r.dispose()}function de(o,i,f,d,{frameAt:r},u,p){let s;try{s=new Z({alpha:!0,antialias:!0,powerPreference:"high-performance"})}catch{d("unsupported");return}const S=()=>Math.min(window.devicePixelRatio,o.clientWidth<=550&&o.clientHeight<=950?3:2);s.setPixelRatio(S()),s.toneMapping=$,s.domElement.setAttribute("aria-hidden","true"),o.appendChild(s.domElement);const h=new ee,g=new G(32,1,.05,30),e=ae(s);h.environment=e.texture;const n=new AbortController;let c,t,a=0,l=null;const m=ne(f,D,p),K=o.closest(".a20StoryImage");function q(){a=0;const v=o.clientWidth,y=o.clientHeight;if(!c||!v||!y)return;const M=i.position,{cx:b,cy:C,zoom:A,from:x,to:W,t:J}=r(f,i,v,y,K),T=.16,N=w.smoothstep(J,T,W.backdrop?.69:1-T),P=(F,V)=>w.lerp(F,V,N);h.environmentRotation.y=P(x.light,W.light);const z=P(x.distance,W.distance),Q=z*A;g.fov=w.radToDeg(2*Math.atan(y/(2*Q))),g.setViewOffset(v,y,v/2-b,y/2-C,v,y),I(g,P(x.yaw,W.yaw),P(x.pitch,W.pitch),z,x.focus.map((F,V)=>P(F,W.focus[V])));const R=Math.round(M),O=Math.abs(M-R),_=i.blueLiner&&!!f[R].view.linerTexture;t(_?1-w.smoothstep(O,T,.5):0);const H=m.update(R,1-w.smoothstep(O,.015,T),_);s.render(h,g),i.live?l!==null&&(H||M!==l)&&(l=null,d("ready")):(i.live=!0,i.update=j,!H&&!x.backdrop&&i.available?.(f[R].id)?(l=M,d("interactive")):d("ready"))}function D(){a||(a=requestAnimationFrame(q))}function j(){cancelAnimationFrame(a),q()}const L=new ResizeObserver(()=>{!o.clientWidth||!o.clientHeight||(g.aspect=o.clientWidth/o.clientHeight,g.updateProjectionMatrix(),s.getPixelRatio()!==S()&&s.setPixelRatio(S()),s.setSize(o.clientWidth,o.clientHeight),D())});L.observe(o);async function U(){try{const v=p?B.studioMobile:B.studio,y=await ie(v,{signal:n.signal,progress:u});if(p||await m.first,n.signal.aborted)return;const M=await new re().setMeshoptDecoder(te).parseAsync(y,"/");if(n.signal.aborted){E(M.scene);return}const b=M.scene,C=new oe().setFromObject(b),A=C.getCenter(new k),x=2/C.getSize(new k).length();if(b.scale.multiplyScalar(x),b.position.addScaledVector(A,-x),t=se(M,s),m.attach(b),h.add(b),await s.compileAsync(h,g),n.signal.aborted)return;c=b,j()}catch(v){n.signal.aborted||(console.error(v),d("error"))}}return U(),()=>{n.abort(),cancelAnimationFrame(a),L.disconnect(),i.live=!1,i.update===j&&(i.update=null),E(h),m.dispose(),e.dispose(),s.dispose(),s.domElement.remove()}}export{de as mountRenderer};
