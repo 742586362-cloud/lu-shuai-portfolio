@@ -1,21 +1,25 @@
-// Only cache this portfolio's canonical entry. Other projects on the same
-// GitHub Pages origin and deep links with query strings remain untouched.
+// Only handle this portfolio's canonical entry and versioned mobile images.
 const home = self.registration.scope
 const bucket = 'portfolio-home-v1:' + home
 
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(bucket)
-    const response = await fetch(home,{cache:'force-cache',priority:'low'})
-    if (response.ok && !response.redirected) await cache.put(home,response)
-    await self.skipWaiting()
-  })())
-})
+// Avoid a second homepage download competing with the first screen.
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  try {
+    const response=await fetch(home,{mode:'same-origin',cache:'only-if-cached'})
+    if (response.ok && !response.redirected) await (await caches.open(bucket)).put(home,response)
+  } catch { /* The canonical URL may not have been visited yet. */ }
+  await self.skipWaiting()
+})()))
 
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 
 self.addEventListener('fetch',event=>{
   const req=event.request
+  if (req.destination==='image' && req.cache==='default' && req.url.startsWith(home+'mobile/') &&
+      new URL(req.url).searchParams.has('v')) {
+    event.respondWith(fetch(req,{cache:'force-cache'}))
+    return
+  }
   if (req.mode !== 'navigate' || req.method !== 'GET' || req.url !== home) return
   const saved=caches.open(bucket).then(cache=>cache.match(home)).catch(()=>undefined)
   const update=fetch(req,{cache:'no-cache'}).then(response=>{
