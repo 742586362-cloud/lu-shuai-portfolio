@@ -1,4 +1,4 @@
-// Only handle this portfolio's canonical entry and versioned mobile images.
+// Only reuse immutable image URLs without revalidation.
 const home = self.registration.scope
 const bucket = 'portfolio-home-v1:' + home
 
@@ -15,8 +15,8 @@ self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 
 self.addEventListener('fetch',event=>{
   const req=event.request
-  if (req.destination==='image' && req.cache==='default' && req.url.startsWith(home+'mobile/') &&
-      new URL(req.url).searchParams.has('v')) {
+  if (req.destination==='image' && req.cache==='default' && req.url.startsWith(home) &&
+      (req.url.startsWith(home+'assets/') || new URL(req.url).searchParams.has('v'))) {
     event.respondWith(fetch(req,{cache:'force-cache'}))
     return
   }
